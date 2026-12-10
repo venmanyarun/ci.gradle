@@ -135,10 +135,17 @@ tasks.register('javadocJar', Jar) {
     from javadoc
 }
 
+// Heap sizes default to the values used by local runs and GitHub Actions. Memory-constrained CI
+// agents (e.g. Jenkins pods with a 4Gi limit) override them with -Ptest.minHeap, -Ptest.maxHeap and
+// -Ptest.testkitJvmArgs so the test JVM, the TestKit daemons and Liberty fit in the container.
+def testMinHeap = project.findProperty('test.minHeap') ?: "1G"
+def testMaxHeap = project.findProperty('test.maxHeap') ?: "3G"
+def testKitJvmArgs = project.findProperty('test.testkitJvmArgs') ?: "-Xms1G -Xmx3G -XX:MaxMetaspaceSize=512m"
+
 test {
     failOnNoDiscoveredTests = false
-    minHeapSize = "1G"
-    maxHeapSize = "3G"
+    minHeapSize = testMinHeap
+    maxHeapSize = testMaxHeap
 
     systemProperties System.getProperties()
     systemProperty 'runit', 'online'
@@ -186,7 +193,7 @@ test {
             prop.setProperty("runtimeVersion", runtimeVersion)
             prop.setProperty("antVersion", libertyAntVersion)
             prop.setProperty("commonVersion", libertyCommonVersion)
-            prop.setProperty("org.gradle.jvmargs", "-Xms1G -Xmx3G -XX:MaxMetaspaceSize=512m")
+            prop.setProperty("org.gradle.jvmargs", testKitJvmArgs)
 
             // save properties to project root folder
             prop.store(output, null)

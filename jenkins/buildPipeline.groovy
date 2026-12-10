@@ -71,6 +71,17 @@ def testExcludes(String platform) {
         : '**/DevContainerTest*,**/DevEarlyQuitTest*,**/Devc*'
 }
 
+// Heap sizes for the Linux Jenkins pods, which are limited to 4Gi in total. That memory is shared by
+// the Gradle daemon, the test JVM, the TestKit daemons and the Liberty servers started by the tests,
+// so the defaults (3G test JVM + 3G TestKit daemon) get the pod OOMKilled. Windows agents are not
+// pods and keep the defaults.
+def testHeapArgs(String platform) {
+    return platform == 'windows'
+        ? ''
+        : '-Ptest.minHeap=256m -Ptest.maxHeap=1536m ' +
+          '"-Ptest.testkitJvmArgs=-Xms128m -Xmx1g -XX:MaxMetaspaceSize=512m" '
+}
+
 def run(Map config) {
 
     def cfg = readYaml(
@@ -240,10 +251,11 @@ def run(Map config) {
                             "${gradleArtifactoryArgs()} " +
                             'clean install check ' +
                             "\"-Ptest.exclude=${testExcludes(config.platform)}\" " +
+                            testHeapArgs(config.platform) +
                             "-Druntime=${config.runtime} " +
                             "-DruntimeVersion=${env.RUNTIME_VERSION} " +
                             '--stacktrace --info ' +
-                            (config.platform == 'windows' ? '--no-daemon' : '--warning-mode=all')
+                            (config.platform == 'windows' ? '--no-daemon' : '--warning-mode=summary')
 
                         gradlew(cmd)
                     }
