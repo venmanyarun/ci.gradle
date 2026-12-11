@@ -71,6 +71,12 @@ def testExcludes(String platform) {
         : '**/DevContainerTest*,**/DevEarlyQuitTest*,**/Devc*'
 }
 
+// Idle timeout for the Gradle daemons started by the tests. The default is 3 hours, so every daemon
+// with different settings (TestKit, nested gradlew runs) stays resident until the build ends.
+def daemonIdleTimeoutMs() {
+    return '120000'
+}
+
 // Heap sizes for the Linux Jenkins pods, which are limited to 4Gi in total. That memory is shared by
 // the Gradle daemon, the test JVM, the TestKit daemons and the Liberty servers started by the tests,
 // so the defaults (3G test JVM + 3G TestKit daemon) get the pod OOMKilled. Windows agents are not
@@ -79,7 +85,8 @@ def testHeapArgs(String platform) {
     return platform == 'windows'
         ? ''
         : '-Ptest.minHeap=256m -Ptest.maxHeap=1536m ' +
-          '"-Ptest.testkitJvmArgs=-Xms128m -Xmx1g -XX:MaxMetaspaceSize=512m" '
+          '"-Ptest.testkitJvmArgs=-Xms128m -Xmx1g -XX:MaxMetaspaceSize=512m" ' +
+          "-Ptest.testkitDaemonIdleTimeout=${daemonIdleTimeoutMs()} "
 }
 
 def run(Map config) {
@@ -172,7 +179,8 @@ def run(Map config) {
 
                 writeFile(
                     file: 'jenkins-gradle.properties',
-                    text: "org.gradle.java.installations.paths=${paths}\n"
+                    text: "org.gradle.java.installations.paths=${paths}\n" +
+                          "org.gradle.daemon.idletimeout=${daemonIdleTimeoutMs()}\n"
                 )
 
                 if (isUnix()) {
@@ -254,7 +262,7 @@ def run(Map config) {
                             testHeapArgs(config.platform) +
                             "-Druntime=${config.runtime} " +
                             "-DruntimeVersion=${env.RUNTIME_VERSION} " +
-                            '--stacktrace --info ' +
+                            '--console=plain ' +
                             (config.platform == 'windows' ? '--no-daemon' : '--warning-mode=summary')
 
                         gradlew(cmd)
