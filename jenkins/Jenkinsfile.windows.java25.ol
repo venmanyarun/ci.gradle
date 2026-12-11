@@ -1,6 +1,6 @@
 pipeline {
 
-    agent { label 'windows' }
+    agent { label 'common-components-windows' }
 
     options {
         disableConcurrentBuilds(abortPrevious: true)
