@@ -295,6 +295,21 @@ def run(Map config) {
             // included because the Gradle output only points at them (e.g. "JSP compile failed.
             // For more details, see .../console.log").
             if (finalStatus != 'SUCCESS') {
+                // Print the end of the JSP compile server logs into the console so the cause of a
+                // "JSP compile failed" error is visible without opening the archived artifacts.
+                if (isUnix()) {
+                    try {
+                        sh '''
+                            for f in build/testBuilds/*/build/compileJsp/servers/*/logs/console.log; do
+                                [ -f "$f" ] || continue
+                                echo "===== tail of $f ====="
+                                tail -n 80 "$f"
+                            done
+                        '''
+                    } catch (Throwable e) {
+                        echo "WARNING: could not print JSP compile logs: ${e.message}"
+                    }
+                }
                 try {
                     archiveArtifacts(
                         allowEmptyArchive: true,
