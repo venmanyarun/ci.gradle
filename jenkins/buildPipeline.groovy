@@ -296,13 +296,17 @@ def run(Map config) {
             echo "Build result after junit: ${currentBuild.currentResult}"
 
             // Only archive reports when the build did not succeed: they are only needed to
-            // debug a failure.
+            // debug a failure. The Liberty/dev mode logs written by the integration tests are
+            // included because the Gradle output only points at them (e.g. "JSP compile failed.
+            // For more details, see .../console.log").
             if (finalStatus != 'SUCCESS') {
                 try {
                     archiveArtifacts(
                         allowEmptyArchive: true,
                         followSymlinks: false,
-                        artifacts: 'build/reports/tests/**'
+                        artifacts: 'build/reports/tests/**,' +
+                                   'build/testBuilds/*/build/compileJsp/servers/*/logs/*,' +
+                                   'build/testBuilds/*/output.log,build/testBuilds/*/stderr.log'
                     )
                 } catch (Throwable e) {
                     echo "WARNING: could not archive artifacts: ${e.message}"
