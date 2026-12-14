@@ -255,14 +255,19 @@ def run(Map config) {
                         "PATH+JDK=${env.JAVA_BIN}"
                     ]) {
 
+                        // No --info: it makes Gradle print every test's stdout (nested gradlew --debug
+                        // runs, downloads, javac warnings), which bloats the log. -Ptest.ciLogging prints
+                        // one line per test and the full exception of failures instead; the full test
+                        // output is in the JUnit results and the archived reports.
                         def cmd =
                             "${gradleArtifactoryArgs()} " +
                             'clean install check ' +
                             "\"-Ptest.exclude=${testExcludes(config.platform)}\" " +
                             testHeapArgs(config.platform) +
+                            '-Ptest.ciLogging ' +
                             "-Druntime=${config.runtime} " +
                             "-DruntimeVersion=${env.RUNTIME_VERSION} " +
-                            '--console=plain ' +
+                            '--stacktrace --console=plain ' +
                             (config.platform == 'windows' ? '--no-daemon' : '--warning-mode=summary')
 
                         gradlew(cmd)
