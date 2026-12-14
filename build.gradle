@@ -147,6 +147,17 @@ def testKitDaemonIdleTimeout = project.findProperty('test.testkitDaemonIdleTimeo
 
 test {
     failOnNoDiscoveredTests = false
+
+    // Optional CI logging (-Ptest.ciLogging): one line per test result and the full exception for
+    // failures, without the stdout of every test that --info would add.
+    if (project.hasProperty('test.ciLogging')) {
+        testLogging {
+            events 'passed', 'skipped', 'failed'
+            exceptionFormat 'full'
+            showCauses true
+            showStackTraces true
+        }
+    }
     minHeapSize = testMinHeap
     maxHeapSize = testMaxHeap
 
