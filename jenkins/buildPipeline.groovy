@@ -64,11 +64,18 @@ def gradlew(String args) {
 }
 
 // Tests excluded from the Jenkins runs. These mirror .github/workflows/gradle.yml.
-def testExcludes(String platform) {
-    return platform == 'windows'
+def testExcludes(String platform, String javaVersion) {
+    if (platform == 'windows') {
         // LibertyTest is excluded because test0_run hangs
-        ? '**/Polling*,**/LibertyTest*,**/LibertyToolchainTest*,**/GenerateFeaturesTest*,**/TestSpringBootApplication*,**/DevContainerTest*,**/DevModeToolchainTest*,**/DevEarlyQuitTest*,**/Devc*'
-        : '**/DevContainerTest*,**/DevEarlyQuitTest*,**/Devc*'
+        return '**/Polling*,**/LibertyTest*,**/LibertyToolchainTest*,**/GenerateFeaturesTest*,**/TestSpringBootApplication*,**/DevContainerTest*,**/DevModeToolchainTest*,**/DevEarlyQuitTest*,**/Devc*'
+    }
+    def excludes = '**/DevContainerTest*,**/DevEarlyQuitTest*,**/Devc*'
+    // On the Java 17 Linux pods (Semeru 17.0.6) the dev mode builds that PollingDevTest triggers take 1-2 minutes
+    // instead of about a second, which is longer than the waits in the test. DevTest covers the same scenarios.
+    if (javaVersion == '17') {
+        excludes += ',**/Polling*'
+    }
+    return excludes
 }
 
 // Idle timeout for the Gradle daemons started by the tests. The default is 3 hours, so every daemon
@@ -258,7 +265,7 @@ def run(Map config) {
                         def cmd =
                             "${gradleArtifactoryArgs()} " +
                             'clean install check ' +
-                            "\"-Ptest.exclude=${testExcludes(config.platform)}\" " +
+                            "\"-Ptest.exclude=${testExcludes(config.platform, config.javaVersion)}\" " +
                             testHeapArgs(config.platform) +
                             "-Druntime=${config.runtime} " +
                             "-DruntimeVersion=${env.RUNTIME_VERSION} " +
