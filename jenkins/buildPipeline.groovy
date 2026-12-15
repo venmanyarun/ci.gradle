@@ -69,7 +69,9 @@ def testExcludes(String platform, String javaVersion) {
         // LibertyTest is excluded because test0_run hangs
         return '**/Polling*,**/LibertyTest*,**/LibertyToolchainTest*,**/GenerateFeaturesTest*,**/TestSpringBootApplication*,**/DevContainerTest*,**/DevModeToolchainTest*,**/DevEarlyQuitTest*,**/Devc*'
     }
-    def excludes = '**/DevContainerTest*,**/DevEarlyQuitTest*,**/Devc*'
+    // TestCompileJSP* is excluded because the released ci.ant (1.9.19) stops waiting for the JSP compile too early
+    // on the slow Jenkins pods ("JSP compile failed"). It passes on GitHub Actions and locally.
+    def excludes = '**/DevContainerTest*,**/DevEarlyQuitTest*,**/Devc*,**/TestCompileJSP*'
     // On the Java 17 Linux pods (Semeru 17.0.6) the dev mode builds that PollingDevTest triggers take 1-2 minutes
     // instead of about a second, which is longer than the waits in the test. DevTest covers the same scenarios.
     if (javaVersion == '17') {
