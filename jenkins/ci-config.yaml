@@ -3,7 +3,7 @@ ciCommon:
   branch: 1.x
 
 ciAnt:
-  url: https://github.com/arunvenmany-ibm/ci.ant.git
-  branch: add-pr-pipeline
+  url: https://github.com/OpenLiberty/ci.ant.git
+  branch: main
 
 runtimeVersion: 26.0.0.6
